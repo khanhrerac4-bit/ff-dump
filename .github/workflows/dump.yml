@@ -1,0 +1,41 @@
+name: dump
+on: [workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Tai 2 file tu Release v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p in
+          gh release download v1 --repo "${{ github.repository }}" --dir in --clobber
+          ls -la in
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '7.0.x'
+
+      - name: 2. Tai Il2CppDumper 6.7.46
+        run: |
+          curl -sSL -o dumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net7-v6.7.46.zip
+          unzip -oq dumper.zip -d dumper
+          ls -la dumper
+
+      - name: 3. Dump
+        working-directory: dumper
+        run: |
+          mkdir -p ../out
+          dotnet Il2CppDumper.dll ../in/libil2cpp.so ../in/global-metadata.dat ../out/ < /dev/null
+          ls -la ../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dump
+          path: |
+            out/dump.cs
+            out/script.json
